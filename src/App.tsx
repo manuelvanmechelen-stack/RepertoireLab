@@ -3041,16 +3041,20 @@ function App() {
                                 {node.children.length > 0 && <div style={{ marginLeft: 18, borderLeft: '1px solid #ddd', paddingLeft: 10 }}>{renderNodes(node.children, rootKey)}</div>}
                               </div>;
                             });
-                            return repertoireMoveTree.roots.map(root => (
-                              <div className="move-tree-root" key={root.key}>
-                                <div className="muted" style={{ marginBottom: 8 }}>
-                                  <strong>{root.isStandard ? 'Standaard beginstelling' : 'Custom FEN · zet ' + root.moveNumber + ' · ' + (root.turn === 'w' ? 'wit' : 'zwart') + ' aan zet'}</strong>
-                                  {!root.isStandard && <code>{root.fen}</code>}
-                                  <span>{root.lineIds.length} varianten</span>
+                            return repertoireMoveTree.roots.map(root => {
+                              const rootTranspositionPaths = transpositionPathCounts.get(root.positionKey) ?? 0;
+                              return (
+                                <div className="move-tree-root" key={root.key}>
+                                  <div className="muted" style={{ marginBottom: 8 }}>
+                                    <strong>{root.isStandard ? 'Standaard beginstelling' : 'Custom FEN · zet ' + root.moveNumber + ' · ' + (root.turn === 'w' ? 'wit' : 'zwart') + ' aan zet'}</strong>
+                                    {!root.isStandard && <code>{root.fen}</code>}
+                                    <span>{root.lineIds.length} varianten</span>
+                                    {rootTranspositionPaths > 1 && <span className="muted">zelfde stelling via {rootTranspositionPaths} zettenreeksen</span>}
+                                  </div>
+                                  {renderNodes(root.moves, root.key)}
                                 </div>
-                                {renderNodes(root.moves, root.key)}
-                              </div>
-                            ));
+                              );
+                            });
                           })()}
                         </div>
                       </details>
