@@ -40,6 +40,7 @@ export function buildRepertoireMoveTree(lines = []) {
         root = {
           key: startFen,
           fen: startFen,
+          positionKey: positionKey(startFen),
           isStandard: startFen === STANDARD_FEN,
           turn: start.turn(),
           moveNumber: Number(fields[5]) || 1,
