@@ -712,7 +712,7 @@ const customRootMoveTree = buildRepertoireMoveTree([
   {
     id: 'custom-root-starts-here',
     name: 'Custom start na e4',
-    moves: `[SetUp "1"]\n[FEN "${afterE4Fen}"]\\n\\n1... e5 *`,
+    moves: `[SetUp "1"]\n[FEN "${afterE4Fen}"]\n\n1... e5 *`,
   },
 ]);
 const customRootMoveTreeRoot = customRootMoveTree.roots.find(root => !root.isStandard);
@@ -726,7 +726,7 @@ const customRootMoveTreeGraph = buildRepertoireTree([
   {
     id: 'custom-root-starts-here',
     name: 'Custom start na e4',
-    moves: `[SetUp "1"]\n[FEN "${afterE4Fen}"]\\n\\n1... e5 *`,
+    moves: `[SetUp "1"]\n[FEN "${afterE4Fen}"]\n\n1... e5 *`,
   },
 ]);
 const customRootGraphNode = customRootMoveTreeGraph.nodes.find(node => node.key === customRootMoveTreeRoot?.positionKey);
