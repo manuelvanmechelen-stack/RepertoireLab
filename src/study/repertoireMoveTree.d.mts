@@ -16,6 +16,7 @@ export type RepertoireMoveTreeNode = {
 export type RepertoireMoveTreeRoot = {
   key: string;
   fen: string;
+  positionKey: string;
   isStandard: boolean;
   turn: 'w' | 'b';
   moveNumber: number;
