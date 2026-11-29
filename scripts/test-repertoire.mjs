@@ -281,6 +281,7 @@ const customDisplayRoot = moveDisplayTree.roots.find(root => !root.isStandard);
 check(standardDisplayRoot && customDisplayRoot, 'beide startposities blijven afzonderlijk beschikbaar');
 equal(customDisplayRoot?.turn, 'b', 'custom-FEN-wortel bewaart zwart aan zet');
 equal(customDisplayRoot?.moveNumber, 12, 'custom-FEN-wortel bewaart het oorspronkelijke zetnummer');
+equal(customDisplayRoot?.positionKey, canonicalPositionKey(customMoveTreeFen), 'custom-FEN-wortel bewaart canonieke positie-identiteit');
 equal(customDisplayRoot?.lineIds.length, 2, 'varianten met dezelfde custom-FEN-start delen hun wortel');
 check(customDisplayRoot?.moves.some(move => move.san === 'c5'), 'custom-FEN-wortel bevat de eerste zwarte c5-zet');
 check(customDisplayRoot?.moves.some(move => move.san === 'e5'), 'custom-FEN-wortel behoudt alternatieve eerste zetten');
@@ -706,6 +707,30 @@ check(
   customRootPosition.names.includes('Via standaard e4') && customRootPosition.names.includes('Custom start na e4'),
   'transpositie-overzicht bewaart beide varianten bij een custom-FEN-starttranspositie',
 );
+const customRootMoveTree = buildRepertoireMoveTree([
+  { id: 'standard-reaches-custom-root', name: 'Via standaard e4', moves: '1. e4' },
+  {
+    id: 'custom-root-starts-here',
+    name: 'Custom start na e4',
+    moves: `[SetUp "1"]\\n[FEN "${afterE4Fen}"]\\n\\n1... e5 *`,
+  },
+]);
+const customRootMoveTreeRoot = customRootMoveTree.roots.find(root => !root.isStandard);
+equal(
+  customRootMoveTreeRoot?.positionKey,
+  canonicalPositionKey(afterE4Fen),
+  'custom-FEN-wortel gebruikt dezelfde positie-identiteit als de gedeelde repertoiregraaf',
+);
+const customRootMoveTreeGraph = buildRepertoireTree([
+  { id: 'standard-reaches-custom-root', name: 'Via standaard e4', moves: '1. e4' },
+  {
+    id: 'custom-root-starts-here',
+    name: 'Custom start na e4',
+    moves: `[SetUp "1"]\\n[FEN "${afterE4Fen}"]\\n\\n1... e5 *`,
+  },
+]);
+const customRootGraphNode = customRootMoveTreeGraph.nodes.find(node => node.key === customRootMoveTreeRoot?.positionKey);
+equal(customRootGraphNode?.pathCount, 2, 'custom-FEN-wortel kan de twee inkomende zettenreeksen tonen in de zetboom');
 
 // 16. Different custom-FEN roots that converge after king moves remain distinct paths.
 const rightsRootFen = 'r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1';
