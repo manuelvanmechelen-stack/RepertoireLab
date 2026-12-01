@@ -372,13 +372,11 @@ check(standardDisplayRoot?.moves.some(move => move.san === 'e4'), 'standaardbegi
    routeAEnd?.positionKey,
    'de huidige stelling via route B identificeert ook de node uit route A',
  );
- const uncapturableEpDisplayGame = gameFromPgn('1. e4 d5 *');
- const uncapturableEpDisplayFields = uncapturableEpDisplayGame.fen({ forceEnpassantSquare: true }).split(/\s+/);
- check(uncapturableEpDisplayFields[3] !== '-', 'teststelling bevat een onbruikbaar en-passantdoelveld');
- uncapturableEpDisplayFields[3] = '-';
+ const uncapturableEpDisplayFen = 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 2';
+ const uncapturableEpDisplayFenWithoutTarget = uncapturableEpDisplayFen.replace(' d6 ', ' - ');
  equal(
-   canonicalPositionKey(uncapturableEpDisplayGame),
-   canonicalPositionKey(uncapturableEpDisplayFields.join(' ')),
+   canonicalPositionKey(uncapturableEpDisplayFen),
+   canonicalPositionKey(uncapturableEpDisplayFenWithoutTarget),
    'de huidige-stellingmarkering negeert een onbruikbaar en-passantdoelveld',
  );
  const appMoveTreeSource = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
