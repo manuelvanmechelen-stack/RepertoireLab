@@ -131,7 +131,7 @@ check(
   collectKnownContinuationSans([legalEpCoverageLine], legalEpCoverageFen).includes('exd6'),
   'coverage behoudt een werkelijk legale en-passantslag als vervolg',
 );
-const legalEpWithoutRight = legalEpCoverageFen.split(/\\s+/);
+const legalEpWithoutRight = legalEpCoverageFen.split(/\s+/);
 legalEpWithoutRight[3] = '-';
 equal(
   collectKnownContinuationSans([legalEpCoverageLine], legalEpWithoutRight.join(' ')).length,
