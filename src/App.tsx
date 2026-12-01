@@ -10,6 +10,7 @@ import { collectKnownContinuationSans, rankCoverageMoves, summarizeCoverageMoves
 import { calculateRepertoireMetrics, calculateRepertoireQuality } from './study/analytics.mjs';
 import { buildRepertoireTree, getRepertoireContinuations } from './study/repertoireTree.mjs';
 import { buildRepertoireMoveTree, type RepertoireMoveTreeNode } from './study/repertoireMoveTree.mjs';
+import { canonicalPositionKey } from './study/positionIdentity.mjs';
 import { analyzeTranspositions } from './study/transpositions.mjs';
 import { rankTrainingLines } from './study/trainingPriority.mjs';
 import { identifyOpening } from './study/openingCatalog.mjs';
@@ -3013,17 +3014,13 @@ function App() {
                         <div className="move-tree-list">
                           {(() => {
                             const transpositionPathCounts = new Map(repertoireTree.nodes.map(node => [node.key, node.pathCount]));
-                            const currentHistory = game.history();
-                            const currentPositionKey = game.fen().split(' ').slice(0, 4).join(' ');
+                            // Highlight every occurrence of the current legal position, not only
+                            // the node whose SAN prefix matches the active move order.
+                            const currentPositionKey = canonicalPositionKey(game);
                             const renderNodes = (nodes: RepertoireMoveTreeNode[], rootKey: string): React.ReactNode[] => nodes.map(node => {
                               const owners = repertoireLines.filter(line => node.lineIds.includes(line.id));
                               const owner = owners.find(line => line.id === active) ?? owners[0];
-                              const ownerGame = owner ? newGame(owner.moves) : null;
-                              const ownerPrefix = ownerGame ? ownerGame.history().slice(0, node.ply).join(' ') : '';
-                              const isCurrent = !!ownerGame
-                                && currentHistory.length === node.ply
-                                && currentHistory.join(' ') === ownerPrefix
-                                && currentPositionKey === node.positionKey;
+                              const isCurrent = currentPositionKey === node.positionKey;
                               const transpositionPaths = transpositionPathCounts.get(node.positionKey) ?? 0;
                               return <div className={'move-tree-line' + (isCurrent ? ' current' : '')} key={rootKey + '-' + node.ply + '-' + node.san + '-' + node.positionKey}>
                                 <div className="move-tree-moves">
