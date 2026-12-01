@@ -373,7 +373,7 @@ check(standardDisplayRoot?.moves.some(move => move.san === 'e4'), 'standaardbegi
    'de huidige stelling via route B identificeert ook de node uit route A',
  );
  const uncapturableEpDisplayGame = gameFromPgn('1. e4 d5 *');
- const uncapturableEpDisplayFields = uncapturableEpDisplayGame.fen({ forceEnpassantSquare: true }).split(/\\s+/);
+ const uncapturableEpDisplayFields = uncapturableEpDisplayGame.fen({ forceEnpassantSquare: true }).split(/\s+/);
  check(uncapturableEpDisplayFields[3] !== '-', 'teststelling bevat een onbruikbaar en-passantdoelveld');
  uncapturableEpDisplayFields[3] = '-';
  equal(
