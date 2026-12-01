@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { Chess, validateFen } from 'chess.js';
 import { canonicalPositionKey } from '../src/study/positionIdentity.mjs';
 import { scheduleMoveResult, scheduleLineResult, scheduleLineGrade, scheduleFsrsMoveResult, scheduleFsrsLineGrade, isDue, selectDueOwnPly } from '../src/study/scheduling.mjs';
@@ -334,6 +335,65 @@ check(standardDisplayRoot?.moves.some(move => move.san === 'e4'), 'standaardbegi
    'legale en-passantdoelvelden blijven onderdeel van de positie-identiteit in de zetboom',
  );
 
+
+
+ // 5f. The workspace highlights every move-order occurrence of the current legal position.
+ const transpositionDisplayLineA = {
+   id: 'display-route-a',
+   name: 'Paard eerst',
+   moves: '1. Nf3 d5 2. g3 Nf6 3. Bg2',
+ };
+ const transpositionDisplayLineB = {
+   id: 'display-route-b',
+   name: 'Fianchetto eerst',
+   moves: '1. g3 d5 2. Nf3 Nf6 3. Bg2',
+ };
+ const transpositionDisplayTree = buildRepertoireMoveTree([
+   transpositionDisplayLineA,
+   transpositionDisplayLineB,
+ ]);
+ function findMoveTreeNode(root, sans) {
+   let siblings = root?.moves ?? [];
+   let node = null;
+   for (const san of sans) {
+     node = siblings.find(candidate => candidate.san === san) ?? null;
+     if (!node) return null;
+     siblings = node.children;
+   }
+   return node;
+ }
+ const routeAEnd = findMoveTreeNode(transpositionDisplayTree.roots[0], ['Nf3', 'd5', 'g3', 'Nf6', 'Bg2']);
+ const routeBEnd = findMoveTreeNode(transpositionDisplayTree.roots[0], ['g3', 'd5', 'Nf3', 'Nf6', 'Bg2']);
+ check(routeAEnd && routeBEnd, 'beide zettenvolgordes blijven afzonderlijk in de zichtbare zettenboom');
+ equal(routeAEnd?.positionKey, routeBEnd?.positionKey, 'verschillende zettenvolgordes delen dezelfde canonieke eindstelling');
+ const currentViaRouteB = gameFromPgn(transpositionDisplayLineB.moves);
+ equal(
+   canonicalPositionKey(currentViaRouteB),
+   routeAEnd?.positionKey,
+   'de huidige stelling via route B identificeert ook de node uit route A',
+ );
+ const uncapturableEpDisplayGame = gameFromPgn('1. e4 d5 *');
+ const uncapturableEpDisplayFields = uncapturableEpDisplayGame.fen({ forceEnpassantSquare: true }).split(/\\s+/);
+ check(uncapturableEpDisplayFields[3] !== '-', 'teststelling bevat een onbruikbaar en-passantdoelveld');
+ uncapturableEpDisplayFields[3] = '-';
+ equal(
+   canonicalPositionKey(uncapturableEpDisplayGame),
+   canonicalPositionKey(uncapturableEpDisplayFields.join(' ')),
+   'de huidige-stellingmarkering negeert een onbruikbaar en-passantdoelveld',
+ );
+ const appMoveTreeSource = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+ check(
+   appMoveTreeSource.includes('const currentPositionKey = canonicalPositionKey(game);'),
+   'workspace berekent één canonieke identiteit voor de huidige bordstelling',
+ );
+ check(
+   appMoveTreeSource.includes('const isCurrent = currentPositionKey === node.positionKey;'),
+   'workspace markeert gedeelde stellingen onafhankelijk van de gevolgde zettenvolgorde',
+ );
+ check(
+   !appMoveTreeSource.includes('currentHistory.length === node.ply'),
+   'workspace gebruikt geen SAN-prefixlengte meer om een transpositie te herkennen',
+ );
 
 // 6. PGN collection import semantics: multiple tagged games, metadata, and invalid-game handling.
 const collection = `[Event "Schots - hoofdvariant"]
