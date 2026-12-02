@@ -949,4 +949,56 @@ equal(customFenReviewTransposition.firstDeviation, null, 'game review herkent ee
 equal(customFenReviewTransposition.matchedPlies, 1, 'game review vervolgt na de transpositie met de opgeslagen zet');
 equal(customFenReviewTransposition.transpositionCount, 1, 'game review telt de zetten tot de custom-FEN-transpositie');
 
+// 18. Game review must use legal-position identity for en-passant metadata.
+const uncapturableEpReview = analyzeGameAgainstRepertoire(
+  `[SetUp "1"]
+[FEN "${uncapturableNoEpFen}"]
+
+2. a3 *`,
+  [{
+    id: 'review-uncapturable-ep',
+    name: 'Zelfde stelling met onbruikbare EP-marker',
+    moves: `[SetUp "1"]
+[FEN "${uncapturableEpFen}"]
+
+2. a3 *`,
+  }],
+);
+equal(uncapturableEpReview.firstDeviation, null, 'game review matcht dezelfde legale stelling ondanks een onbruikbare en-passantmarker');
+equal(uncapturableEpReview.matchedPlies, 1, 'game review vervolgt de repertoirematch na canonieke EP-normalisatie');
+
+const pinnedEpReview = analyzeGameAgainstRepertoire(
+  `[SetUp "1"]
+[FEN "${pinnedEpNoRightFen}"]
+
+1. a3 *`,
+  [{
+    id: 'review-pinned-ep',
+    name: 'Zelfde stelling met gepinde EP-pion',
+    moves: `[SetUp "1"]
+[FEN "${pinnedEpFen}"]
+
+1. a3 *`,
+  }],
+);
+equal(pinnedEpReview.firstDeviation, null, 'game review behandelt een door penning illegale en-passantslag als niet-bestaand recht');
+
+const legalEpReview = analyzeGameAgainstRepertoire(
+  `[SetUp "1"]
+[FEN "${legalEpNoRightFen}"]
+
+1. e6 *`,
+  [{
+    id: 'review-legal-ep',
+    name: 'Legale en-passantslag beschikbaar',
+    moves: `[SetUp "1"]
+[FEN "${legalEpFen}"]
+
+1. exd6 *`,
+  }],
+);
+equal(legalEpReview.firstDeviation?.kind, 'gap', 'game review houdt een werkelijk legaal en-passantrecht positioneel onderscheidend');
+equal(legalEpReview.firstDeviation?.ply, 0, 'verschillende EP-rechten worden al bij de startstelling onderscheiden');
+
+
 console.log('RepertoireLab uitgebreide regressietests geslaagd: ' + checks + ' controles, ' + examples.length + ' repertoirevoorbeelden.');
