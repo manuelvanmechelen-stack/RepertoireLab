@@ -1,6 +1,7 @@
 import { Chess } from 'chess.js';
+import { canonicalPositionKey } from './positionIdentity.mjs';
 
-const positionKey = game => game.fen().split(' ').slice(0, 4).join(' ');
+const positionKey = game => canonicalPositionKey(game);
 const normalizeSan = san => String(san ?? '').replace(/[!?+#]+/g, '').replace(/0-0-0/g, 'O-O-O').replace(/0-0/g, 'O-O');
 
 /**
