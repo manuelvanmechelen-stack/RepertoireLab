@@ -466,6 +466,15 @@ equal(exportedStandard.header().White, 'Repertoire', 'PGN-export markeert de eig
 equal(exportedStandard.header().Black, 'Opponent', 'PGN-export markeert de tegenstander');
 equal(exportedStandard.header().Result, '1-0', 'PGN-export behoudt de bestaande partijuitslag');
 equal(exportedStandard.header().ECO, 'C45', 'PGN-export behoudt overige geïmporteerde metadata');
+
+const annotatedPgn = '[Event "Annotated"]\\n\\n1. e4 {central control} e5 $1 *';
+const annotatedExport = exportRepertoirePgn([{ name: 'Annotated line', color: 'Wit', moves: annotatedPgn }]);
+check(annotatedExport.includes('{central control}'), 'PGN-export behoudt commentaar bij zetten');
+check(annotatedExport.includes('$1'), 'PGN-export behoudt NAG-annotaties');
+const annotatedRoundTrip = new Chess();
+annotatedRoundTrip.loadPgn(splitPgnCollection(annotatedExport)[0]);
+equal(annotatedRoundTrip.history().join(' '), 'e4 e5', 'PGN-export behoudt zetten bij geannoteerde varianten');
+
 equal((exportedGames[0].match(/^\[Event /gm) ?? []).length, 1, 'PGN-export schrijft geen dubbele Event-header');
 const exportedCustom = new Chess();
 exportedCustom.loadPgn(exportedGames[1]);
