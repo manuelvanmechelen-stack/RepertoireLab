@@ -8,12 +8,6 @@ const positionKey = game => {
   return fields.slice(0, 4).join(' ');
 };
 const normalizeSan = san => String(san ?? '').replace(/[!?+#]+/g, '').replace(/0-0-0/g, 'O-O-O').replace(/0-0/g, 'O-O');
-const gameFromPgn = pgn => {
-  const game = new Chess();
-  game.loadPgn(String(pgn ?? ''));
-  const fen = game.header().FEN;
-  return fen ? new Chess(fen) : new Chess();
-};
 
 /**
  * Compare a played game to the repertoire by legal position, not only by
