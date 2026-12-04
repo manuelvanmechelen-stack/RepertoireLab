@@ -1,18 +1,31 @@
 import { Chess } from 'chess.js';
 
-const positionKey = game => game.fen().split(' ').slice(0, 4).join(' ');
+const positionKey = game => {
+  const fields = game.fen().split(' ');
+  // An en-passant target distinguishes legal positions only when a legal
+  // en-passant capture exists (including the king-safety/pin restriction).
+  if (!game.moves({ verbose: true }).some(move => String(move.flags).includes('e'))) fields[3] = '-';
+  return fields.slice(0, 4).join(' ');
+};
 const normalizeSan = san => String(san ?? '').replace(/[!?+#]+/g, '').replace(/0-0-0/g, 'O-O-O').replace(/0-0/g, 'O-O');
-
-/**
- * Compare a played game to the repertoire by chess position, not only by
- * identical move order. If a different move order reaches a stored position,
- * continue the review from that transposition rather than calling it a gap.
- */
-export function analyzeGameAgainstRepertoire(pgn, lines) {
+const gameFromPgn = pgn => {
   const game = new Chess();
   game.loadPgn(String(pgn ?? ''));
-  const history = game.history({ verbose: true });
-  const headers = game.header();
+  const fen = game.header().FEN;
+  return fen ? new Chess(fen) : new Chess();
+};
+
+/**
+ * Compare a played game to the repertoire by legal position, not only by
+ * identical move order. Custom-FEN PGNs retain their declared starting board.
+ */
+export function analyzeGameAgainstRepertoire(pgn, lines) {
+  const parsedGame = new Chess();
+  parsedGame.loadPgn(String(pgn ?? ''));
+  const headers = parsedGame.header();
+  const startFen = headers.FEN;
+  const game = startFen ? new Chess(startFen) : new Chess();
+  const history = parsedGame.history({ verbose: true });
   if (!history.length) throw new Error('De partij bevat geen zetten.');
 
   const nodes = new Map();
@@ -20,9 +33,10 @@ export function analyzeGameAgainstRepertoire(pgn, lines) {
     try {
       const replay = new Chess();
       replay.loadPgn(String(line.moves ?? ''));
+      const lineFen = replay.header().FEN;
       const moves = replay.history({ verbose: true });
       if (!moves.length) continue;
-      const cursor = new Chess();
+      const cursor = lineFen ? new Chess(lineFen) : new Chess();
       for (const move of moves) {
         const key = positionKey(cursor);
         const node = nodes.get(key) ?? { continuations: new Map() };
@@ -38,7 +52,7 @@ export function analyzeGameAgainstRepertoire(pgn, lines) {
     }
   }
 
-  const played = new Chess();
+  const played = game;
   let firstDeviation = null;
   let matchedPlies = 0;
   let bestMatchName = '';
@@ -57,8 +71,6 @@ export function analyzeGameAgainstRepertoire(pgn, lines) {
       continue;
     }
 
-    // Look ahead for a genuine position match. Position keys include turn,
-    // castling rights and en-passant state; a mere similar-looking board is not enough.
     const lookahead = new Chess(played.fen());
     let rejoinPly = -1;
     const lookaheadLimit = Math.min(history.length, ply + 13);
@@ -80,13 +92,17 @@ export function analyzeGameAgainstRepertoire(pgn, lines) {
 
     firstDeviation = {
       ply, san, expectedMoves: expected.map(item => item.san),
-      side: ply % 2 === 0 ? 'Wit' : 'Zwart',
+      side: history[ply].color === 'w' ? 'Wit' : 'Zwart',
       kind: node ? 'deviation' : 'gap',
     };
     break;
   }
 
-  const moveLabel = movePly => Math.floor(movePly / 2) + 1 + (movePly % 2 === 0 ? '.' : '...');
+  const moveLabel = movePly => {
+    const move = history[movePly];
+    const fullmove = move?.moveNumber ?? Math.floor(movePly / 2) + 1;
+    return fullmove + (move?.color === 'b' ? '...' : '.');
+  };
   const players = (headers.White ?? 'Wit') + ' – ' + (headers.Black ?? 'Zwart');
   const result = headers.Result ?? '*';
   const matchSummary = matchedPlies
