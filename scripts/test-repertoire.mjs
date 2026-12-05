@@ -445,8 +445,8 @@ throws(() => analyzeGameAgainstRepertoire('geen geldige PGN', savedLines), 'revi
 
 
 const customStartFen = '4k3/8/8/8/8/8/4P3/4K3 b - - 0 12';
-const customGame = '[SetUp "1"]\\n[FEN "' + customStartFen + '"]\\n[White "Wit"]\\n[Black "Zwart"]\\n\\n12... Kf7 *';
-const customLine = { id: 'custom-black', name: 'Custom zwart', color: 'Zwart', moves: '[SetUp "1"]\\n[FEN "' + customStartFen + '"]\\n\\n12... Kf7' };
+const customGame = '[SetUp "1"]\n[FEN "' + customStartFen + '"]\n[White "Wit"]\n[Black "Zwart"]\n\n12... Kf7 *';
+const customLine = { id: 'custom-black', name: 'Custom zwart', color: 'Zwart', moves: '[SetUp "1"]\n[FEN "' + customStartFen + '"]\n\n12... Kf7' };
 const customReview = analyzeGameAgainstRepertoire(customGame, [customLine]);
 equal(customReview.matchedPlies, 1, 'game review start vanuit de custom FEN met zwart aan zet');
 equal(customReview.firstDeviation, null, 'custom-FEN-zetten worden correct met repertoire vergeleken');
