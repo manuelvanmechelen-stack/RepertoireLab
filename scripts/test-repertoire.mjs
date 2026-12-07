@@ -452,4 +452,28 @@ equal(customReview.matchedPlies, 1, 'game review start vanuit de custom FEN met 
 equal(customReview.firstDeviation, null, 'custom-FEN-zetten worden correct met repertoire vergeleken');
 equal(customReview.summary.includes('Custom zwart'), true, 'custom-FEN-review behoudt de naam van de repertoirelijn');
 
+
+const castlingGameFen = 'r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1';
+const castlingLineFen = 'r3k2r/8/8/8/8/8/8/R3K2R w - - 0 1';
+const castlingRightsReview = analyzeGameAgainstRepertoire(
+  '[SetUp "1"]\n[FEN "' + castlingGameFen + '"]\n\n1. O-O *',
+  [{ name: 'Geen rokaderechten', moves: '[SetUp "1"]\n[FEN "' + castlingLineFen + '"]\n\n1. Ke2' }],
+);
+equal(castlingRightsReview.firstDeviation?.kind, 'gap', 'game review voegt posities met verschillende rokaderechten niet samen');
+
+const whiteToMoveFen = '4k3/8/8/8/8/8/8/4K3 w - - 0 1';
+const blackToMoveFen = '4k3/8/8/8/8/8/8/4K3 b - - 0 1';
+const turnIdentityReview = analyzeGameAgainstRepertoire(
+  '[SetUp "1"]\n[FEN "' + whiteToMoveFen + '"]\n\n1. Kf2 *',
+  [{ name: 'Zwart aan zet', moves: '[SetUp "1"]\n[FEN "' + blackToMoveFen + '"]\n\n1... Kf7' }],
+);
+equal(turnIdentityReview.firstDeviation?.kind, 'gap', 'game review voegt dezelfde bordbezetting met andere kleur aan zet niet samen');
+
+const counterOnlyReview = analyzeGameAgainstRepertoire(
+  '[SetUp "1"]\n[FEN "' + whiteToMoveFen + '"]\n\n1. Kf2 *',
+  [{ name: 'Andere FEN-tellers', moves: '[SetUp "1"]\n[FEN "4k3/8/8/8/8/8/8/4K3 w - - 17 22"]\n\n22. Kf2' }],
+);
+equal(counterOnlyReview.matchedPlies, 1, 'game review negeert alleen irrelevante halfmove- en fullmove-tellers');
+equal(counterOnlyReview.firstDeviation, null, 'verschillende FEN-tellers veroorzaken geen valse repertoireafwijking');
+
 console.log('RepertoireLab uitgebreide regressietests geslaagd: ' + checks + ' controles, ' + examples.length + ' repertoirevoorbeelden.');
