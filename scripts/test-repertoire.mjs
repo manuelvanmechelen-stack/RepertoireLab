@@ -476,4 +476,18 @@ const counterOnlyReview = analyzeGameAgainstRepertoire(
 equal(counterOnlyReview.matchedPlies, 1, 'game review negeert alleen irrelevante halfmove- en fullmove-tellers');
 equal(counterOnlyReview.firstDeviation, null, 'verschillende FEN-tellers veroorzaken geen valse repertoireafwijking');
 
+
+const longTranspositionGame = '1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 *';
+const longTranspositionStart = new Chess();
+longTranspositionStart.loadPgn('1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6');
+const longTranspositionFen = longTranspositionStart.fen();
+const longTranspositionLine = {
+  name: 'Custom root after fourteen plies',
+  moves: '[SetUp "1"]\\n[FEN "' + longTranspositionFen + '"]\\n\\n8. c3 *',
+};
+const longTranspositionReview = analyzeGameAgainstRepertoire(longTranspositionGame, [longTranspositionLine]);
+equal(longTranspositionReview.firstDeviation, null, 'game review rejoins a stored position after fourteen half-moves');
+equal(longTranspositionReview.transpositionCount, 14, 'game review counts every half-move before a long transposition');
+equal(longTranspositionReview.matchedPlies, 1, 'game review resumes matching after a long transposition');
+
 console.log('RepertoireLab uitgebreide regressietests geslaagd: ' + checks + ' controles, ' + examples.length + ' repertoirevoorbeelden.');
