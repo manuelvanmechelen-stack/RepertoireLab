@@ -67,7 +67,7 @@ export function analyzeGameAgainstRepertoire(pgn, lines) {
 
     const lookahead = new Chess(played.fen());
     let rejoinPly = -1;
-    const lookaheadLimit = Math.min(history.length, ply + 13);
+    const lookaheadLimit = history.length;
     for (let candidatePly = ply; candidatePly < lookaheadLimit; candidatePly++) {
       lookahead.move(history[candidatePly]);
       if (nodes.has(positionKey(lookahead))) {
