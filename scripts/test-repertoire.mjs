@@ -483,7 +483,7 @@ longTranspositionStart.loadPgn('1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O 
 const longTranspositionFen = longTranspositionStart.fen();
 const longTranspositionLine = {
   name: 'Custom root after fourteen plies',
-  moves: '[SetUp "1"]\\n[FEN "' + longTranspositionFen + '"]\\n\\n8. c3 *',
+  moves: '[SetUp "1"]\n[FEN "' + longTranspositionFen + '"]\n\n8. c3 *',
 };
 const longTranspositionReview = analyzeGameAgainstRepertoire(longTranspositionGame, [longTranspositionLine]);
 equal(longTranspositionReview.firstDeviation, null, 'game review rejoins a stored position after fourteen half-moves');
