@@ -491,3 +491,14 @@ equal(longTranspositionReview.transpositionCount, 14, 'game review counts every 
 equal(longTranspositionReview.matchedPlies, 1, 'game review resumes matching after a long transposition');
 
 console.log('RepertoireLab uitgebreide regressietests geslaagd: ' + checks + ' controles, ' + examples.length + ' repertoirevoorbeelden.');
+
+
+// 13. En-passant rights that are blocked by a pin do not distinguish positions.
+const pinnedEpFen = '4r1k1/8/8/3pP3/8/8/8/4K3 w - d6 0 1';
+const noEpFen = '4r1k1/8/8/3pP3/8/8/8/4K3 w - - 0 1';
+const pinnedEpReview = analyzeGameAgainstRepertoire(
+  '[SetUp "1"]\n[FEN "' + pinnedEpFen + '"]\n\n1. Kf2 *',
+  [{ name: 'Zelfde positie zonder bruikbare en-passant', moves: '[SetUp "1"]\n[FEN "' + noEpFen + '"]\n\n1. Kf2' }],
+);
+equal(pinnedEpReview.matchedPlies, 1, 'gepende en-passantpion geeft geen vals verschil tussen posities');
+equal(pinnedEpReview.firstDeviation, null, 'gepende en-passantmogelijkheid veroorzaakt geen repertoiregat');
