@@ -502,3 +502,14 @@ const pinnedEpReview = analyzeGameAgainstRepertoire(
 );
 equal(pinnedEpReview.matchedPlies, 1, 'gepende en-passantpion geeft geen vals verschil tussen posities');
 equal(pinnedEpReview.firstDeviation, null, 'gepende en-passantmogelijkheid veroorzaakt geen repertoiregat');
+
+
+// A genuinely legal en-passant capture must remain part of position identity.
+const legalEpFen = '4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1';
+const legalEpWithoutTargetFen = '4k3/8/8/3pP3/8/8/8/4K3 w - - 0 1';
+const legalEpReview = analyzeGameAgainstRepertoire(
+  '[SetUp "1"]\n[FEN "' + legalEpFen + '"]\n\n1. exd6 *',
+  [{ name: 'Geen en-passantrecht', moves: '[SetUp "1"]\n[FEN "' + legalEpWithoutTargetFen + '"]\n\n1. Kf2' }],
+);
+equal(legalEpReview.firstDeviation?.kind, 'gap', 'legale en-passantslag onderscheidt de stelling van dezelfde stelling zonder slagrecht');
+equal(legalEpReview.firstDeviation?.expectedMoves.length, 0, 'een legale en-passantslag mag niet aan een positie zonder slagrecht worden gekoppeld');
