@@ -443,4 +443,82 @@ equal(transpositionReview.transpositionCount, 3, 'review registreert de halve ze
 check(transpositionReview.summary.includes('transpositie herkend'), 'review benoemt de transpositie in het verslag');
 throws(() => analyzeGameAgainstRepertoire('geen geldige PGN', savedLines), 'review weigert een partij zonder geldige zetten');
 
+
+const customStartFen = '4k3/8/8/8/8/8/4P3/4K3 b - - 0 12';
+const customGame = '[SetUp "1"]\n[FEN "' + customStartFen + '"]\n[White "Wit"]\n[Black "Zwart"]\n\n12... Kf7 *';
+const customLine = { id: 'custom-black', name: 'Custom zwart', color: 'Zwart', moves: '[SetUp "1"]\n[FEN "' + customStartFen + '"]\n\n12... Kf7' };
+const customReview = analyzeGameAgainstRepertoire(customGame, [customLine]);
+equal(customReview.matchedPlies, 1, 'game review start vanuit de custom FEN met zwart aan zet');
+equal(customReview.firstDeviation, null, 'custom-FEN-zetten worden correct met repertoire vergeleken');
+equal(customReview.summary.includes('Custom zwart'), true, 'custom-FEN-review behoudt de naam van de repertoirelijn');
+ 
+const customDeviation = analyzeGameAgainstRepertoire(
+  '[SetUp "1"]\\n[FEN "' + customStartFen + '"]\\n\\n12... Kf8 *',
+  [customLine],
+);
+equal(customDeviation.firstDeviation?.kind, 'deviation', 'custom-FEN-review herkent een afwijkende zet vanuit een bekende beginstelling');
+equal(customDeviation.firstDeviation?.side, 'Zwart', 'custom-FEN-review bepaalt de kleur aan zet uit de PGN-geschiedenis');
+check(customDeviation.summary.includes('12... Kf8'), 'custom-FEN-review gebruikt het oorspronkelijke zetnummer bij een afwijking');
+
+
+
+const castlingGameFen = 'r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1';
+const castlingLineFen = 'r3k2r/8/8/8/8/8/8/R3K2R w - - 0 1';
+const castlingRightsReview = analyzeGameAgainstRepertoire(
+  '[SetUp "1"]\n[FEN "' + castlingGameFen + '"]\n\n1. O-O *',
+  [{ name: 'Geen rokaderechten', moves: '[SetUp "1"]\n[FEN "' + castlingLineFen + '"]\n\n1. Ke2' }],
+);
+equal(castlingRightsReview.firstDeviation?.kind, 'gap', 'game review voegt posities met verschillende rokaderechten niet samen');
+
+const whiteToMoveFen = '4k3/8/8/8/8/8/8/4K3 w - - 0 1';
+const blackToMoveFen = '4k3/8/8/8/8/8/8/4K3 b - - 0 1';
+const turnIdentityReview = analyzeGameAgainstRepertoire(
+  '[SetUp "1"]\n[FEN "' + whiteToMoveFen + '"]\n\n1. Kf2 *',
+  [{ name: 'Zwart aan zet', moves: '[SetUp "1"]\n[FEN "' + blackToMoveFen + '"]\n\n1... Kf7' }],
+);
+equal(turnIdentityReview.firstDeviation?.kind, 'gap', 'game review voegt dezelfde bordbezetting met andere kleur aan zet niet samen');
+
+const counterOnlyReview = analyzeGameAgainstRepertoire(
+  '[SetUp "1"]\n[FEN "' + whiteToMoveFen + '"]\n\n1. Kf2 *',
+  [{ name: 'Andere FEN-tellers', moves: '[SetUp "1"]\n[FEN "4k3/8/8/8/8/8/8/4K3 w - - 17 22"]\n\n22. Kf2' }],
+);
+equal(counterOnlyReview.matchedPlies, 1, 'game review negeert alleen irrelevante halfmove- en fullmove-tellers');
+equal(counterOnlyReview.firstDeviation, null, 'verschillende FEN-tellers veroorzaken geen valse repertoireafwijking');
+
+
+const longTranspositionGame = '1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 *';
+const longTranspositionStart = new Chess();
+longTranspositionStart.loadPgn('1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6');
+const longTranspositionFen = longTranspositionStart.fen();
+const longTranspositionLine = {
+  name: 'Custom root after fourteen plies',
+  moves: '[SetUp "1"]\n[FEN "' + longTranspositionFen + '"]\n\n8. c3 *',
+};
+const longTranspositionReview = analyzeGameAgainstRepertoire(longTranspositionGame, [longTranspositionLine]);
+equal(longTranspositionReview.firstDeviation, null, 'game review rejoins a stored position after fourteen half-moves');
+equal(longTranspositionReview.transpositionCount, 14, 'game review counts every half-move before a long transposition');
+equal(longTranspositionReview.matchedPlies, 1, 'game review resumes matching after a long transposition');
+
 console.log('RepertoireLab uitgebreide regressietests geslaagd: ' + checks + ' controles, ' + examples.length + ' repertoirevoorbeelden.');
+
+
+// 13. En-passant rights that are blocked by a pin do not distinguish positions.
+const pinnedEpFen = '4r1k1/8/8/3pP3/8/8/8/4K3 w - d6 0 1';
+const noEpFen = '4r1k1/8/8/3pP3/8/8/8/4K3 w - - 0 1';
+const pinnedEpReview = analyzeGameAgainstRepertoire(
+  '[SetUp "1"]\n[FEN "' + pinnedEpFen + '"]\n\n1. Kf2 *',
+  [{ name: 'Zelfde positie zonder bruikbare en-passant', moves: '[SetUp "1"]\n[FEN "' + noEpFen + '"]\n\n1. Kf2' }],
+);
+equal(pinnedEpReview.matchedPlies, 1, 'gepende en-passantpion geeft geen vals verschil tussen posities');
+equal(pinnedEpReview.firstDeviation, null, 'gepende en-passantmogelijkheid veroorzaakt geen repertoiregat');
+
+
+// A genuinely legal en-passant capture must remain part of position identity.
+const legalEpFen = '4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1';
+const legalEpWithoutTargetFen = '4k3/8/8/3pP3/8/8/8/4K3 w - - 0 1';
+const legalEpReview = analyzeGameAgainstRepertoire(
+  '[SetUp "1"]\n[FEN "' + legalEpFen + '"]\n\n1. exd6 *',
+  [{ name: 'Geen en-passantrecht', moves: '[SetUp "1"]\n[FEN "' + legalEpWithoutTargetFen + '"]\n\n1. Kf2' }],
+);
+equal(legalEpReview.firstDeviation?.kind, 'gap', 'legale en-passantslag onderscheidt de stelling van dezelfde stelling zonder slagrecht');
+equal(legalEpReview.firstDeviation?.expectedMoves.length, 0, 'een legale en-passantslag mag niet aan een positie zonder slagrecht worden gekoppeld');
