@@ -451,6 +451,15 @@ const customReview = analyzeGameAgainstRepertoire(customGame, [customLine]);
 equal(customReview.matchedPlies, 1, 'game review start vanuit de custom FEN met zwart aan zet');
 equal(customReview.firstDeviation, null, 'custom-FEN-zetten worden correct met repertoire vergeleken');
 equal(customReview.summary.includes('Custom zwart'), true, 'custom-FEN-review behoudt de naam van de repertoirelijn');
+ 
+const customDeviation = analyzeGameAgainstRepertoire(
+  '[SetUp "1"]\\n[FEN "' + customStartFen + '"]\\n\\n12... Kf8 *',
+  [customLine],
+);
+equal(customDeviation.firstDeviation?.kind, 'deviation', 'custom-FEN-review herkent een afwijkende zet vanuit een bekende beginstelling');
+equal(customDeviation.firstDeviation?.side, 'Zwart', 'custom-FEN-review bepaalt de kleur aan zet uit de PGN-geschiedenis');
+check(customDeviation.summary.includes('12... Kf8'), 'custom-FEN-review gebruikt het oorspronkelijke zetnummer bij een afwijking');
+
 
 
 const castlingGameFen = 'r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1';
