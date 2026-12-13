@@ -453,7 +453,7 @@ equal(customReview.firstDeviation, null, 'custom-FEN-zetten worden correct met r
 equal(customReview.summary.includes('Custom zwart'), true, 'custom-FEN-review behoudt de naam van de repertoirelijn');
  
 const customDeviation = analyzeGameAgainstRepertoire(
-  '[SetUp "1"]\\n[FEN "' + customStartFen + '"]\\n\\n12... Kf8 *',
+  '[SetUp "1"]\n[FEN "' + customStartFen + '"]\n\n12... Kf8 *',
   [customLine],
 );
 equal(customDeviation.firstDeviation?.kind, 'deviation', 'custom-FEN-review herkent een afwijkende zet vanuit een bekende beginstelling');
