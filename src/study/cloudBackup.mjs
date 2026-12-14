@@ -14,8 +14,9 @@ export function validateCloudBackupPayload(raw) {
     !Array.isArray(raw.lines) || !Array.isArray(raw.repertoires)) {
     throw new Error('De cloudback-up heeft geen geldige RepertoireLab-structuur.');
   }
-  validateBackup(raw);
-  return raw;
+  // Upload/restore the canonical validated shape, not the untrusted input.
+  // validateBackup also migrates legacy ownership fields and supplies safe defaults.
+  return { ...raw, ...validateBackup(raw) };
 }
 
 /**
