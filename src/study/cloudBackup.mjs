@@ -36,8 +36,8 @@ export async function syncCloudBackup({
     throw new Error('Cloudsynchronisatie mist een geldige gebruiker of requestfunctie.');
   }
 
-  validateCloudBackupPayload(payload);
-  const serialized = JSON.stringify(payload);
+  const normalizedPayload = validateCloudBackupPayload(payload);
+  const serialized = JSON.stringify(normalizedPayload);
   if (serialized.length > 8_000_000) {
     throw new Error('Deze back-up is groter dan 8 MB. Exporteer hem lokaal en verklein de inhoud voordat je synchroniseert.');
   }
@@ -74,7 +74,7 @@ export async function syncCloudBackup({
       {
         method: 'PATCH',
         headers: { Prefer: 'return=representation' },
-        body: JSON.stringify({ payload, updated_at: updatedAt }),
+        body: JSON.stringify({ payload: normalizedPayload, updated_at: updatedAt }),
       },
       token,
     );
@@ -98,7 +98,7 @@ export async function syncCloudBackup({
     {
       method: 'POST',
       headers: { Prefer: 'resolution=ignore-duplicates,return=representation' },
-      body: JSON.stringify({ user_id: userId, payload, updated_at: updatedAt }),
+      body: JSON.stringify({ user_id: userId, payload: normalizedPayload, updated_at: updatedAt }),
     },
     token,
   );
