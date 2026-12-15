@@ -552,6 +552,24 @@ await syncCloudBackup({
 });
 equal(normalizedSyncBodies[0].payload.lines[0].repertoireId, 'rep-1', 'cloudsync uploadt de genormaliseerde payload in plaats van de ruwe legacy-invoer');
 equal(normalizedSyncBodies[0].payload.lines[0].due, 0, 'cloudsync uploadt gevalideerde standaardwaarden');
+const normalizedPatchBodies = [];
+await syncCloudBackup({
+  payload: legacyCloudPayload,
+  userId: 'legacy-user',
+  expectedUpdatedAt: cloudTimestampA,
+  request: async (path, init = {}) => {
+    if (path.includes('select=updated_at')) return [{ updated_at: cloudTimestampA }];
+    if (init.method === 'PATCH') {
+      normalizedPatchBodies.push(JSON.parse(init.body));
+      return [{ updated_at: cloudTimestampB }];
+    }
+    return [];
+  },
+  now: () => cloudTimestampB,
+});
+equal(normalizedPatchBodies[0].payload.lines[0].repertoireId, 'rep-1', 'cloudsync PATCH gebruikt de genormaliseerde legacy-eigenaarschapwaarde');
+equal(normalizedPatchBodies[0].payload.lines[0].due, 0, 'cloudsync PATCH gebruikt gevalideerde standaardwaarden');
+
 const fortyMoveCloudPayload = {
   ...validCloudPayload, engineLineAudits: { 'line-1': fortyMoveEngineAudit },
 };
