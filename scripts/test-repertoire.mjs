@@ -573,7 +573,8 @@ equal(normalizedPatchBodies[0].payload.lines[0].due, 0, 'cloudsync PATCH gebruik
 const fortyMoveCloudPayload = {
   ...validCloudPayload, engineLineAudits: { 'line-1': fortyMoveEngineAudit },
 };
-equal(validateCloudBackupPayload(fortyMoveCloudPayload), fortyMoveCloudPayload, 'cloudsynchronisatie accepteert een geldige audit van veertig zetten');
+assert.deepEqual(validateCloudBackupPayload(fortyMoveCloudPayload), fortyMoveCloudPayload, 'cloudsynchronisatie accepteert en behoudt een geldige audit van veertig zetten');
+checks++;
 throws(() => validateCloudBackupPayload({
   ...fortyMoveCloudPayload,
   engineLineAudits: { 'line-1': { ...fortyMoveEngineAudit, findings: [...fortyEngineFindings, { ...fortyEngineFindings[0], ply: 41 }] } },
