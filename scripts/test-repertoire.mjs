@@ -536,6 +536,8 @@ const legacyCloudPayload = {
 const normalizedLegacyCloud = validateCloudBackupPayload(legacyCloudPayload);
 equal(normalizedLegacyCloud.lines[0].repertoireId, 'rep-1', 'legacy cloudpayload krijgt eenduidig repertoire-eigenaarschap');
 equal(normalizedLegacyCloud.lines[0].due, 0, 'legacy cloudpayload krijgt een geldige vervaldatum');
+const cloudTimestampA = new Date(fixedNow).toISOString();
+const cloudTimestampB = new Date(fixedNow + 1000).toISOString();
 const normalizedSyncBodies = [];
 await syncCloudBackup({
   payload: legacyCloudPayload,
@@ -587,8 +589,6 @@ throws(() => validateCloudBackupPayload({ ...validCloudPayload, moveMemory: { 'l
 
 
 
-const cloudTimestampA = new Date(fixedNow).toISOString();
-const cloudTimestampB = new Date(fixedNow + 1000).toISOString();
 const firstSyncRequests = [];
 const firstCloudSync = await syncCloudBackup({
   payload: validCloudPayload,
