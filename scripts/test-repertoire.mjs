@@ -524,11 +524,59 @@ throws(() => analyzeGameAgainstRepertoire('geen geldige PGN', savedLines), 'revi
 
 // 13. Cloud backup uploads/restores must validate the complete payload, not just its envelope.
 const validCloudPayload = { ...backup, app: 'RepertoireLab', version: 2, exportedAt: new Date(fixedNow).toISOString() };
-equal(validateCloudBackupPayload(validCloudPayload), validCloudPayload, 'geldige volledige back-up is geschikt voor cloudsynchronisatie');
+const normalizedCloudPayload = validateCloudBackupPayload(validCloudPayload);
+equal(normalizedCloudPayload.app, validCloudPayload.app, 'cloudvalidatie behoudt de back-upenvelop');
+equal(normalizedCloudPayload.lines[0].repertoireId, 'rep-1', 'cloudvalidatie normaliseert legacy-lijneigenaarschap');
+equal(normalizedCloudPayload.lines[0].due, 0, 'cloudvalidatie vult veilige standaardwaarden in');
+equal(normalizedCloudPayload.activeRepertoireId, 'rep-1', 'cloudvalidatie normaliseert de actieve repertoirekeuze');
+const legacyCloudPayload = {
+  ...validCloudPayload,
+  lines: [{ ...validCloudPayload.lines[0], repertoireId: undefined, due: undefined }],
+};
+const normalizedLegacyCloud = validateCloudBackupPayload(legacyCloudPayload);
+equal(normalizedLegacyCloud.lines[0].repertoireId, 'rep-1', 'legacy cloudpayload krijgt eenduidig repertoire-eigenaarschap');
+equal(normalizedLegacyCloud.lines[0].due, 0, 'legacy cloudpayload krijgt een geldige vervaldatum');
+const cloudTimestampA = new Date(fixedNow).toISOString();
+const cloudTimestampB = new Date(fixedNow + 1000).toISOString();
+const normalizedSyncBodies = [];
+await syncCloudBackup({
+  payload: legacyCloudPayload,
+  userId: 'legacy-user',
+  request: async (path, init = {}) => {
+    if (path.includes('select=updated_at')) return [];
+    if (init.method === 'POST') {
+      normalizedSyncBodies.push(JSON.parse(init.body));
+      return [{ updated_at: cloudTimestampA }];
+    }
+    return [];
+  },
+  now: () => cloudTimestampA,
+});
+equal(normalizedSyncBodies[0].payload.lines[0].repertoireId, 'rep-1', 'cloudsync uploadt de genormaliseerde payload in plaats van de ruwe legacy-invoer');
+equal(normalizedSyncBodies[0].payload.lines[0].due, 0, 'cloudsync uploadt gevalideerde standaardwaarden');
+const normalizedPatchBodies = [];
+await syncCloudBackup({
+  payload: legacyCloudPayload,
+  userId: 'legacy-user',
+  expectedUpdatedAt: cloudTimestampA,
+  request: async (path, init = {}) => {
+    if (path.includes('select=updated_at')) return [{ updated_at: cloudTimestampA }];
+    if (init.method === 'PATCH') {
+      normalizedPatchBodies.push(JSON.parse(init.body));
+      return [{ updated_at: cloudTimestampB }];
+    }
+    return [];
+  },
+  now: () => cloudTimestampB,
+});
+equal(normalizedPatchBodies[0].payload.lines[0].repertoireId, 'rep-1', 'cloudsync PATCH gebruikt de genormaliseerde legacy-eigenaarschapwaarde');
+equal(normalizedPatchBodies[0].payload.lines[0].due, 0, 'cloudsync PATCH gebruikt gevalideerde standaardwaarden');
+
 const fortyMoveCloudPayload = {
   ...validCloudPayload, engineLineAudits: { 'line-1': fortyMoveEngineAudit },
 };
-equal(validateCloudBackupPayload(fortyMoveCloudPayload), fortyMoveCloudPayload, 'cloudsynchronisatie accepteert een geldige audit van veertig zetten');
+assert.deepEqual(JSON.parse(JSON.stringify(validateCloudBackupPayload(fortyMoveCloudPayload))), JSON.parse(JSON.stringify(fortyMoveCloudPayload)), 'cloudsynchronisatie behoudt de JSON-payload van een geldige audit van veertig zetten');
+checks++;
 throws(() => validateCloudBackupPayload({
   ...fortyMoveCloudPayload,
   engineLineAudits: { 'line-1': { ...fortyMoveEngineAudit, findings: [...fortyEngineFindings, { ...fortyEngineFindings[0], ply: 41 }] } },
@@ -541,8 +589,6 @@ throws(() => validateCloudBackupPayload({ ...validCloudPayload, moveMemory: { 'l
 
 
 
-const cloudTimestampA = new Date(fixedNow).toISOString();
-const cloudTimestampB = new Date(fixedNow + 1000).toISOString();
 const firstSyncRequests = [];
 const firstCloudSync = await syncCloudBackup({
   payload: validCloudPayload,
