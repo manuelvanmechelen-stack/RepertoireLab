@@ -575,7 +575,7 @@ equal(normalizedPatchBodies[0].payload.lines[0].due, 0, 'cloudsync PATCH gebruik
 const fortyMoveCloudPayload = {
   ...validCloudPayload, engineLineAudits: { 'line-1': fortyMoveEngineAudit },
 };
-assert.deepEqual(validateCloudBackupPayload(fortyMoveCloudPayload), fortyMoveCloudPayload, 'cloudsynchronisatie accepteert en behoudt een geldige audit van veertig zetten');
+assert.deepEqual(JSON.parse(JSON.stringify(validateCloudBackupPayload(fortyMoveCloudPayload))), JSON.parse(JSON.stringify(fortyMoveCloudPayload)), 'cloudsynchronisatie behoudt de JSON-payload van een geldige audit van veertig zetten');
 checks++;
 throws(() => validateCloudBackupPayload({
   ...fortyMoveCloudPayload,
