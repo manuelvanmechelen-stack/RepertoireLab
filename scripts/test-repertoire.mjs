@@ -362,6 +362,10 @@ equal(checkedBackup.moveMemory['line-1:0'].misses, 1, 'validator bewaart herhali
 throws(() => validateBackup({ lines: [backup.lines[0], backup.lines[0]] }), 'dubbele variant-ID wordt afgewezen');
 throws(() => validateBackup({ ...backup, lines: [{ ...backup.lines[0], moves: '1. e4 Qh9' }] }), 'ongeldige PGN in back-up wordt afgewezen');
 throws(() => validateBackup({ ...backup, repertoires: [{ ...backup.repertoires[0] }, { ...backup.repertoires[0] }] }), 'dubbele repertoire-ID wordt afgewezen');
+throws(() => validateBackup({ ...backup, lines: [{ ...backup.lines[0], repertoireId: 'missing-repertoire' }] }), 'variant met onbekende repertoirekoppeling wordt afgewezen');
+throws(() => validateBackup({ ...backup, repertoires: [{ ...backup.repertoires[0], color: 'Zwart' }] }), 'variant met afwijkende kleur ten opzichte van repertoire wordt afgewezen');
+const legacyOwnershipBackup = validateBackup({ ...backup, lines: [{ ...backup.lines[0], repertoireId: '' }] });
+equal(legacyOwnershipBackup.lines[0].repertoireId, undefined, 'lege legacy-repertoirekoppeling wordt als ontbrekend genormaliseerd');
 throws(() => validateBackup({ ...backup, missedMoves: { broken: -1 } }), 'negatieve foutenteller wordt afgewezen');
 throws(() => validateBackup({ ...backup, moveMemory: { broken: { seen: -1, misses: 0, due: 0, intervalDays: 0 } } }), 'negatieve geheugenwaarde wordt afgewezen');
 throws(() => validateBackup({ lines: [{ ...backup.lines[0], color: 'Paars' }] }), 'onbekende kleur wordt afgewezen');
