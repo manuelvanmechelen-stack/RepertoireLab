@@ -27,7 +27,7 @@ export function validateBackup(raw) {
     try { strictPgn(item.moves); } catch { throw new Error('Ongeldige of lege zetten in variant: ' + item.name + '. Er is niets gewijzigd.'); }
     return {
       id: item.id, name: item.name, moves: item.moves, color: item.color, tags: item.tags,
-      note: item.note, repertoireId: typeof item.repertoireId === 'string' ? item.repertoireId : undefined,
+      note: item.note, repertoireId: typeof item.repertoireId === 'string' && item.repertoireId.trim() ? item.repertoireId : undefined,
       due: Number.isFinite(item.due) && item.due >= 0 ? item.due : 0,
       seen: Number.isFinite(item.seen) && item.seen >= 0 ? item.seen : 0,
       intervalDays: Number.isFinite(item.intervalDays) && item.intervalDays >= 0 ? item.intervalDays : undefined,
@@ -43,6 +43,13 @@ export function validateBackup(raw) {
     repIds.add(item.id);
     return { id: item.id, name: item.name, color: item.color, createdAt: Number.isFinite(item.createdAt) && item.createdAt >= 0 ? item.createdAt : Date.now() };
   });
+  const repertoiresById = new Map(repertoires.map(item => [item.id, item]));
+  for (const line of lines) {
+    if (!line.repertoireId) continue; // Legacy backups may omit ownership and are migrated separately.
+    const repertoire = repertoiresById.get(line.repertoireId);
+    if (!repertoire) throw new Error('Variant ' + line.name + ' verwijst naar een onbekend repertoire. Er is niets gewijzigd.');
+    if (repertoire.color !== line.color) throw new Error('Variant ' + line.name + ' heeft een andere kleur dan het gekoppelde repertoire. Er is niets gewijzigd.');
+  }
   const validCounterMap = value => isRecord(value) && Object.entries(value).every(([key, count]) => key.length > 0 && typeof count === 'number' && Number.isFinite(count) && count >= 0);
   const validMemoryMap = value => isRecord(value) && Object.entries(value).every(([key, entry]) =>
     key.length > 0 && isRecord(entry) && Number.isFinite(entry.seen) && entry.seen >= 0 &&
