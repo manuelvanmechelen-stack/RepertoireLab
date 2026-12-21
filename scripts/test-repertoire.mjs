@@ -366,6 +366,8 @@ throws(() => validateBackup({ ...backup, lines: [{ ...backup.lines[0], repertoir
 throws(() => validateBackup({ ...backup, repertoires: [{ ...backup.repertoires[0], color: 'Zwart' }] }), 'variant met afwijkende kleur ten opzichte van repertoire wordt afgewezen');
 const legacyOwnershipBackup = validateBackup({ ...backup, lines: [{ ...backup.lines[0], repertoireId: '' }] });
 equal(legacyOwnershipBackup.lines[0].repertoireId, undefined, 'lege legacy-repertoirekoppeling wordt als ontbrekend genormaliseerd');
+const whitespaceOwnershipBackup = validateBackup({ ...backup, lines: [{ ...backup.lines[0], repertoireId: '   ' }] });
+equal(whitespaceOwnershipBackup.lines[0].repertoireId, undefined, 'witruimte-only legacy-repertoirekoppeling wordt als ontbrekend genormaliseerd');
 throws(() => validateBackup({ ...backup, missedMoves: { broken: -1 } }), 'negatieve foutenteller wordt afgewezen');
 throws(() => validateBackup({ ...backup, moveMemory: { broken: { seen: -1, misses: 0, due: 0, intervalDays: 0 } } }), 'negatieve geheugenwaarde wordt afgewezen');
 throws(() => validateBackup({ lines: [{ ...backup.lines[0], color: 'Paars' }] }), 'onbekende kleur wordt afgewezen');
