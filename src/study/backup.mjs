@@ -7,12 +7,15 @@ function isRecord(value) {
 function strictPgn(pgn) {
   const game = new Chess();
   game.loadPgn(pgn);
-  if (!game.history().length) throw new Error('bevat geen zetten');
+  const history = game.history();
+  if (!history.length) throw new Error('bevat geen zetten');
+  return history.length;
 }
 
 export function validateBackup(raw) {
   if (!isRecord(raw) || !Array.isArray(raw.lines)) throw new Error('Dit bestand is geen geldige RepertoireLab-back-up.');
   const lineIds = new Set();
+  const linePlyCounts = new Map();
   const validFsrsCard = value => isRecord(value) && Number.isFinite(value.due) && value.due >= 0 &&
     (value.last_review === null || Number.isFinite(value.last_review)) && Number.isFinite(value.stability) && value.stability >= 0 &&
     Number.isFinite(value.difficulty) && value.difficulty >= 0 && Number.isFinite(value.scheduled_days) && value.scheduled_days >= 0;
@@ -24,7 +27,7 @@ export function validateBackup(raw) {
     }
     if (lineIds.has(item.id)) throw new Error('Dubbel variant-ID gevonden: ' + item.id + '. Er is niets gewijzigd.');
     lineIds.add(item.id);
-    try { strictPgn(item.moves); } catch { throw new Error('Ongeldige of lege zetten in variant: ' + item.name + '. Er is niets gewijzigd.'); }
+    try { linePlyCounts.set(item.id, strictPgn(item.moves)); } catch { throw new Error('Ongeldige of lege zetten in variant: ' + item.name + '. Er is niets gewijzigd.'); }
     return {
       id: item.id, name: item.name, moves: item.moves, color: item.color, tags: item.tags,
       note: item.note, repertoireId: typeof item.repertoireId === 'string' && item.repertoireId.trim() ? item.repertoireId : undefined,
@@ -59,6 +62,17 @@ export function validateBackup(raw) {
     (entry.fsrsCard === undefined || validFsrsCard(entry.fsrsCard)));
   if (raw.missedMoves !== undefined && !validCounterMap(raw.missedMoves)) throw new Error('De foutenteller in deze back-up is ongeldig.');
   if (raw.moveMemory !== undefined && !validMemoryMap(raw.moveMemory)) throw new Error('De herhalingsgegevens in deze back-up zijn ongeldig.');
+  for (const key of Object.keys(raw.moveMemory ?? {})) {
+    const separator = key.lastIndexOf(':');
+    const lineId = separator > 0 ? key.slice(0, separator) : '';
+    const plyText = separator > 0 ? key.slice(separator + 1) : '';
+    const line = lines.find(item => item.id === lineId);
+    const ply = /^\\d+$/.test(plyText) ? Number(plyText) : Number.NaN;
+    if (!line || !Number.isSafeInteger(ply) || ply < 0 || ply >= linePlyCounts.get(lineId) ||
+      (line.color === 'Wit' ? ply % 2 !== 0 : ply % 2 !== 1)) {
+      throw new Error('Een individuele herhalingskaart verwijst naar een onbekende variant of ongeldige zet. Er is niets gewijzigd.');
+    }
+  }
   const validEngineAuditMap = value => isRecord(value) && Object.entries(value).every(([key, audit]) =>
     key.length > 0 && isRecord(audit) && typeof audit.moves === 'string' &&
     Number.isInteger(audit.depth) && audit.depth >= 1 && audit.depth <= 30 &&
