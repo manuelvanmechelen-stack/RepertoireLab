@@ -370,6 +370,9 @@ const whitespaceOwnershipBackup = validateBackup({ ...backup, lines: [{ ...backu
 equal(whitespaceOwnershipBackup.lines[0].repertoireId, undefined, 'witruimte-only legacy-repertoirekoppeling wordt als ontbrekend genormaliseerd');
 throws(() => validateBackup({ ...backup, missedMoves: { broken: -1 } }), 'negatieve foutenteller wordt afgewezen');
 throws(() => validateBackup({ ...backup, moveMemory: { broken: { seen: -1, misses: 0, due: 0, intervalDays: 0 } } }), 'negatieve geheugenwaarde wordt afgewezen');
+throws(() => validateBackup({ ...backup, moveMemory: { 'deleted-line:0': { seen: 1, misses: 0, due: now, intervalDays: 0 } } }), 'FSRS-kaart voor verwijderde variant wordt afgewezen');
+throws(() => validateBackup({ ...backup, moveMemory: { 'line-1:99': { seen: 1, misses: 0, due: now, intervalDays: 0 } } }), 'FSRS-kaart buiten de zettenreeks wordt afgewezen');
+throws(() => validateBackup({ ...backup, moveMemory: { 'line-1:1': { seen: 1, misses: 0, due: now, intervalDays: 0 } } }), 'FSRS-kaart voor zet van tegenstander wordt afgewezen');
 throws(() => validateBackup({ lines: [{ ...backup.lines[0], color: 'Paars' }] }), 'onbekende kleur wordt afgewezen');
 const fallbackBackup = validateBackup({ ...backup, activeRepertoireId: 'missing-id' });
 equal(fallbackBackup.activeRepertoireId, 'rep-1', 'ongeldige actieve repertoirekeuze valt terug op bestaand repertoire');
