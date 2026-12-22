@@ -67,7 +67,7 @@ export function validateBackup(raw) {
     const lineId = separator > 0 ? key.slice(0, separator) : '';
     const plyText = separator > 0 ? key.slice(separator + 1) : '';
     const line = lines.find(item => item.id === lineId);
-    const ply = /^\\d+$/.test(plyText) ? Number(plyText) : Number.NaN;
+    const ply = /^\d+$/.test(plyText) ? Number(plyText) : Number.NaN;
     if (!line || !Number.isSafeInteger(ply) || ply < 0 || ply >= linePlyCounts.get(lineId) ||
       (line.color === 'Wit' ? ply % 2 !== 0 : ply % 2 !== 1)) {
       throw new Error('Een individuele herhalingskaart verwijst naar een onbekende variant of ongeldige zet. Er is niets gewijzigd.');
