@@ -359,6 +359,13 @@ equal(checkedBackup.lines.length, 1, 'validator accepteert geldige variant');
 equal(checkedBackup.repertoires.length, 1, 'validator accepteert geldig repertoire');
 equal(checkedBackup.activeRepertoireId, 'rep-1', 'validator bewaart geldig actieve repertoire');
 equal(checkedBackup.moveMemory['line-1:0'].misses, 1, 'validator bewaart herhalingsgegevens');
+const colonLineId = { ...backup.lines[0], id: 'book:line-1' };
+const colonLineMemory = validateBackup({
+  ...backup,
+  lines: [colonLineId],
+  moveMemory: { 'book:line-1:0': { seen: 1, misses: 0, due: now, intervalDays: 0 } },
+});
+equal(colonLineMemory.moveMemory['book:line-1:0'].seen, 1, 'FSRS-kaart herkent variant-ID’s die zelf een dubbele punt bevatten');
 throws(() => validateBackup({ lines: [backup.lines[0], backup.lines[0]] }), 'dubbele variant-ID wordt afgewezen');
 throws(() => validateBackup({ ...backup, lines: [{ ...backup.lines[0], moves: '1. e4 Qh9' }] }), 'ongeldige PGN in back-up wordt afgewezen');
 throws(() => validateBackup({ ...backup, repertoires: [{ ...backup.repertoires[0] }, { ...backup.repertoires[0] }] }), 'dubbele repertoire-ID wordt afgewezen');
