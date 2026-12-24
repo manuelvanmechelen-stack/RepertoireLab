@@ -17,7 +17,7 @@ export function validateBackup(raw) {
   const lineIds = new Set();
   const linePlyCounts = new Map();
   const validFsrsCard = value => isRecord(value) && Number.isFinite(value.due) && value.due >= 0 &&
-    (value.last_review === null || Number.isFinite(value.last_review)) && Number.isFinite(value.stability) && value.stability >= 0 &&
+    (value.last_review === null || (Number.isFinite(value.last_review) && value.last_review >= 0)) && Number.isFinite(value.stability) && value.stability >= 0 &&
     Number.isFinite(value.difficulty) && value.difficulty >= 0 && Number.isFinite(value.scheduled_days) && value.scheduled_days >= 0;
   const lines = raw.lines.map((item, index) => {
     if (!isRecord(item) || typeof item.id !== 'string' || !item.id.trim() || typeof item.name !== 'string' || !item.name.trim() ||
