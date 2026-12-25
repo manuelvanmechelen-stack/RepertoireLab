@@ -27,6 +27,9 @@ export function validateBackup(raw) {
     }
     if (lineIds.has(item.id)) throw new Error('Dubbel variant-ID gevonden: ' + item.id + '. Er is niets gewijzigd.');
     lineIds.add(item.id);
+    if (item.fsrsCard !== undefined && !validFsrsCard(item.fsrsCard)) {
+      throw new Error('Ongeldige FSRS-gegevens in variant: ' + item.name + '. Er is niets gewijzigd.');
+    }
     try { linePlyCounts.set(item.id, strictPgn(item.moves)); } catch { throw new Error('Ongeldige of lege zetten in variant: ' + item.name + '. Er is niets gewijzigd.'); }
     return {
       id: item.id, name: item.name, moves: item.moves, color: item.color, tags: item.tags,
