@@ -238,6 +238,7 @@ equal(restoredBackup.engineLineAudits['line-1'].findings[0].lossCp, 100, 'back-u
 throws(() => validateBackup({ ...backup, engineLineAudits: { 'line-1': { moves: 'bad', depth: 99, analyzedAt: now, findings: [] } } }), 'ongeldige Stockfish-back-updata wordt afgewezen');
 const negativeReviewTimeBackup = { ...backup, lines: [{ ...backup.lines[0], fsrsCard: { due: now, last_review: -1, stability: 1, difficulty: 5, scheduled_days: 1 } }] };
 throws(() => validateBackup(negativeReviewTimeBackup), 'negatieve FSRS-laatste-reviewtijd wordt afgewezen');
+throws(() => validateBackup({ ...backup, lines: [{ ...backup.lines[0], fsrsCard: { due: now, last_review: now, stability: -1, difficulty: 5, scheduled_days: 1 } }] }), 'negatieve FSRS-stabiliteit op een variant wordt afgewezen');
 equal(gameFromPgn(restoredBackup.lines[0].moves).fen(), branchA.fen(), 'herstelde PGN moet dezelfde positie opleveren');
 check(!('lines' in JSON.parse('{}')), 'lege JSON is geen geldige back-up');
 check(!Array.isArray(restoredBackup.lines) || restoredBackup.lines.every(line => typeof line.id === 'string' && typeof line.moves === 'string'), 'back-upregels hebben vereiste velden');
