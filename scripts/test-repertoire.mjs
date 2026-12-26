@@ -383,6 +383,10 @@ throws(() => validateBackup({ ...backup, moveMemory: { broken: { seen: -1, misse
 throws(() => validateBackup({ ...backup, moveMemory: { 'deleted-line:0': { seen: 1, misses: 0, due: now, intervalDays: 0 } } }), 'FSRS-kaart voor verwijderde variant wordt afgewezen');
 throws(() => validateBackup({ ...backup, moveMemory: { 'line-1:99': { seen: 1, misses: 0, due: now, intervalDays: 0 } } }), 'FSRS-kaart buiten de zettenreeks wordt afgewezen');
 throws(() => validateBackup({ ...backup, moveMemory: { 'line-1:1': { seen: 1, misses: 0, due: now, intervalDays: 0 } } }), 'FSRS-kaart voor zet van tegenstander wordt afgewezen');
+const blackToMovePgn = '[SetUp "1"]\\n[FEN "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1"]\\n\\n1... e5 2. Nf3 *';
+const customBlackStart = validateBackup({ ...backup, lines: [{ ...backup.lines[0], moves: blackToMovePgn, color: 'Wit' }], moveMemory: { 'line-1:1': { seen: 1, misses: 0, due: now, intervalDays: 0 } } });
+equal(customBlackStart.moveMemory['line-1:1'].seen, 1, 'FSRS-kaart volgt de daadwerkelijke witte zet na een custom-FEN met zwart aan zet');
+throws(() => validateBackup({ ...backup, lines: [{ ...backup.lines[0], moves: blackToMovePgn, color: 'Wit' }], moveMemory: { 'line-1:0': { seen: 1, misses: 0, due: now, intervalDays: 0 } } }), 'FSRS-kaart voor zwarte openingszet wordt niet aan wit toegeschreven');
 throws(() => validateBackup({ lines: [{ ...backup.lines[0], color: 'Paars' }] }), 'onbekende kleur wordt afgewezen');
 const fallbackBackup = validateBackup({ ...backup, activeRepertoireId: 'missing-id' });
 equal(fallbackBackup.activeRepertoireId, 'rep-1', 'ongeldige actieve repertoirekeuze valt terug op bestaand repertoire');
