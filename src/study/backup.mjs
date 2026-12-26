@@ -7,15 +7,15 @@ function isRecord(value) {
 function strictPgn(pgn) {
   const game = new Chess();
   game.loadPgn(pgn);
-  const history = game.history();
+  const history = game.history({ verbose: true });
   if (!history.length) throw new Error('bevat geen zetten');
-  return history.length;
+  return history.map(move => move.color);
 }
 
 export function validateBackup(raw) {
   if (!isRecord(raw) || !Array.isArray(raw.lines)) throw new Error('Dit bestand is geen geldige RepertoireLab-back-up.');
   const lineIds = new Set();
-  const linePlyCounts = new Map();
+  const lineMoveColors = new Map();
   const validFsrsCard = value => isRecord(value) && Number.isFinite(value.due) && value.due >= 0 &&
     (value.last_review === null || (Number.isFinite(value.last_review) && value.last_review >= 0)) && Number.isFinite(value.stability) && value.stability >= 0 &&
     Number.isFinite(value.difficulty) && value.difficulty >= 0 && Number.isFinite(value.scheduled_days) && value.scheduled_days >= 0;
@@ -30,7 +30,7 @@ export function validateBackup(raw) {
     if (item.fsrsCard !== undefined && !validFsrsCard(item.fsrsCard)) {
       throw new Error('Ongeldige FSRS-gegevens in variant: ' + item.name + '. Er is niets gewijzigd.');
     }
-    try { linePlyCounts.set(item.id, strictPgn(item.moves)); } catch { throw new Error('Ongeldige of lege zetten in variant: ' + item.name + '. Er is niets gewijzigd.'); }
+    try { lineMoveColors.set(item.id, strictPgn(item.moves)); } catch { throw new Error('Ongeldige of lege zetten in variant: ' + item.name + '. Er is niets gewijzigd.'); }
     return {
       id: item.id, name: item.name, moves: item.moves, color: item.color, tags: item.tags,
       note: item.note, repertoireId: typeof item.repertoireId === 'string' && item.repertoireId.trim() ? item.repertoireId : undefined,
@@ -71,8 +71,8 @@ export function validateBackup(raw) {
     const plyText = separator > 0 ? key.slice(separator + 1) : '';
     const line = lines.find(item => item.id === lineId);
     const ply = /^\d+$/.test(plyText) ? Number(plyText) : Number.NaN;
-    if (!line || !Number.isSafeInteger(ply) || ply < 0 || ply >= linePlyCounts.get(lineId) ||
-      (line.color === 'Wit' ? ply % 2 !== 0 : ply % 2 !== 1)) {
+    if (!line || !Number.isSafeInteger(ply) || ply < 0 || ply >= (lineMoveColors.get(lineId)?.length ?? 0) ||
+      lineMoveColors.get(lineId)[ply] !== (line.color === 'Wit' ? 'w' : 'b')) {
       throw new Error('Een individuele herhalingskaart verwijst naar een onbekende variant of ongeldige zet. Er is niets gewijzigd.');
     }
   }
