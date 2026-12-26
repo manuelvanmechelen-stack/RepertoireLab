@@ -236,6 +236,9 @@ equal(restoredBackup.activeRepertoireId, 'rep-1', 'back-up bewaart actieve reper
 equal(restoredBackup.moveMemory['line-1:0'].misses, 1, 'back-up bewaart individuele zetfouten');
 equal(restoredBackup.engineLineAudits['line-1'].findings[0].lossCp, 100, 'back-up bewaart Stockfish-evaluatie');
 throws(() => validateBackup({ ...backup, engineLineAudits: { 'line-1': { moves: 'bad', depth: 99, analyzedAt: now, findings: [] } } }), 'ongeldige Stockfish-back-updata wordt afgewezen');
+const negativeReviewTimeBackup = { ...backup, lines: [{ ...backup.lines[0], fsrsCard: { due: now, last_review: -1, stability: 1, difficulty: 5, scheduled_days: 1 } }] };
+throws(() => validateBackup(negativeReviewTimeBackup), 'negatieve FSRS-laatste-reviewtijd wordt afgewezen');
+throws(() => validateBackup({ ...backup, lines: [{ ...backup.lines[0], fsrsCard: { due: now, last_review: now, stability: -1, difficulty: 5, scheduled_days: 1 } }] }), 'negatieve FSRS-stabiliteit op een variant wordt afgewezen');
 equal(gameFromPgn(restoredBackup.lines[0].moves).fen(), branchA.fen(), 'herstelde PGN moet dezelfde positie opleveren');
 check(!('lines' in JSON.parse('{}')), 'lege JSON is geen geldige back-up');
 check(!Array.isArray(restoredBackup.lines) || restoredBackup.lines.every(line => typeof line.id === 'string' && typeof line.moves === 'string'), 'back-upregels hebben vereiste velden');
@@ -359,11 +362,31 @@ equal(checkedBackup.lines.length, 1, 'validator accepteert geldige variant');
 equal(checkedBackup.repertoires.length, 1, 'validator accepteert geldig repertoire');
 equal(checkedBackup.activeRepertoireId, 'rep-1', 'validator bewaart geldig actieve repertoire');
 equal(checkedBackup.moveMemory['line-1:0'].misses, 1, 'validator bewaart herhalingsgegevens');
+const colonLineId = { ...backup.lines[0], id: 'book:line-1' };
+const colonLineMemory = validateBackup({
+  ...backup,
+  lines: [colonLineId],
+  moveMemory: { 'book:line-1:0': { seen: 1, misses: 0, due: now, intervalDays: 0 } },
+});
+equal(colonLineMemory.moveMemory['book:line-1:0'].seen, 1, 'FSRS-kaart herkent variant-ID’s die zelf een dubbele punt bevatten');
 throws(() => validateBackup({ lines: [backup.lines[0], backup.lines[0]] }), 'dubbele variant-ID wordt afgewezen');
 throws(() => validateBackup({ ...backup, lines: [{ ...backup.lines[0], moves: '1. e4 Qh9' }] }), 'ongeldige PGN in back-up wordt afgewezen');
 throws(() => validateBackup({ ...backup, repertoires: [{ ...backup.repertoires[0] }, { ...backup.repertoires[0] }] }), 'dubbele repertoire-ID wordt afgewezen');
+throws(() => validateBackup({ ...backup, lines: [{ ...backup.lines[0], repertoireId: 'missing-repertoire' }] }), 'variant met onbekende repertoirekoppeling wordt afgewezen');
+throws(() => validateBackup({ ...backup, repertoires: [{ ...backup.repertoires[0], color: 'Zwart' }] }), 'variant met afwijkende kleur ten opzichte van repertoire wordt afgewezen');
+const legacyOwnershipBackup = validateBackup({ ...backup, lines: [{ ...backup.lines[0], repertoireId: '' }] });
+equal(legacyOwnershipBackup.lines[0].repertoireId, undefined, 'lege legacy-repertoirekoppeling wordt als ontbrekend genormaliseerd');
+const whitespaceOwnershipBackup = validateBackup({ ...backup, lines: [{ ...backup.lines[0], repertoireId: '   ' }] });
+equal(whitespaceOwnershipBackup.lines[0].repertoireId, undefined, 'witruimte-only legacy-repertoirekoppeling wordt als ontbrekend genormaliseerd');
 throws(() => validateBackup({ ...backup, missedMoves: { broken: -1 } }), 'negatieve foutenteller wordt afgewezen');
 throws(() => validateBackup({ ...backup, moveMemory: { broken: { seen: -1, misses: 0, due: 0, intervalDays: 0 } } }), 'negatieve geheugenwaarde wordt afgewezen');
+throws(() => validateBackup({ ...backup, moveMemory: { 'deleted-line:0': { seen: 1, misses: 0, due: now, intervalDays: 0 } } }), 'FSRS-kaart voor verwijderde variant wordt afgewezen');
+throws(() => validateBackup({ ...backup, moveMemory: { 'line-1:99': { seen: 1, misses: 0, due: now, intervalDays: 0 } } }), 'FSRS-kaart buiten de zettenreeks wordt afgewezen');
+throws(() => validateBackup({ ...backup, moveMemory: { 'line-1:1': { seen: 1, misses: 0, due: now, intervalDays: 0 } } }), 'FSRS-kaart voor zet van tegenstander wordt afgewezen');
+const blackToMovePgn = '[SetUp "1"]\n[FEN "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1"]\n\n1... e5 2. Nf3 *';
+const customBlackStart = validateBackup({ ...backup, lines: [{ ...backup.lines[0], moves: blackToMovePgn, color: 'Wit' }], moveMemory: { 'line-1:1': { seen: 1, misses: 0, due: now, intervalDays: 0 } } });
+equal(customBlackStart.moveMemory['line-1:1'].seen, 1, 'FSRS-kaart volgt de daadwerkelijke witte zet na een custom-FEN met zwart aan zet');
+throws(() => validateBackup({ ...backup, lines: [{ ...backup.lines[0], moves: blackToMovePgn, color: 'Wit' }], moveMemory: { 'line-1:0': { seen: 1, misses: 0, due: now, intervalDays: 0 } } }), 'FSRS-kaart voor zwarte openingszet wordt niet aan wit toegeschreven');
 throws(() => validateBackup({ lines: [{ ...backup.lines[0], color: 'Paars' }] }), 'onbekende kleur wordt afgewezen');
 const fallbackBackup = validateBackup({ ...backup, activeRepertoireId: 'missing-id' });
 equal(fallbackBackup.activeRepertoireId, 'rep-1', 'ongeldige actieve repertoirekeuze valt terug op bestaand repertoire');
