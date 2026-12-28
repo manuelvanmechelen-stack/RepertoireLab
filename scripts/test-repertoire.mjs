@@ -240,6 +240,8 @@ const negativeReviewTimeBackup = { ...backup, lines: [{ ...backup.lines[0], fsrs
 throws(() => validateBackup(negativeReviewTimeBackup), 'negatieve FSRS-laatste-reviewtijd wordt afgewezen');
 throws(() => validateBackup({ ...backup, lines: [{ ...backup.lines[0], fsrsCard: { due: 8_640_000_000_000_001, last_review: null, stability: 1, difficulty: 5, scheduled_days: 1 } }] }), 'FSRS-tijdstempel buiten het geldige Date-bereik wordt afgewezen');
 throws(() => validateBackup({ ...backup, lines: [{ ...backup.lines[0], fsrsCard: { due: now, last_review: now, stability: -1, difficulty: 5, scheduled_days: 1 } }] }), 'negatieve FSRS-stabiliteit op een variant wordt afgewezen');
+throws(() => validateBackup({ ...backup, moveMemory: { 'line-1:0': { seen: 1, misses: 0, due: 8_640_000_000_000_001, intervalDays: 1 } } }), 'individuele herhalingskaart met ongeldige vervaldatum wordt afgewezen');
+throws(() => validateBackup({ ...backup, lines: [{ ...backup.lines[0], due: 8_640_000_000_000_001 }] }), 'variant met ongeldige vervaldatum wordt afgewezen');
 equal(gameFromPgn(restoredBackup.lines[0].moves).fen(), branchA.fen(), 'herstelde PGN moet dezelfde positie opleveren');
 check(!('lines' in JSON.parse('{}')), 'lege JSON is geen geldige back-up');
 check(!Array.isArray(restoredBackup.lines) || restoredBackup.lines.every(line => typeof line.id === 'string' && typeof line.moves === 'string'), 'back-upregels hebben vereiste velden');
