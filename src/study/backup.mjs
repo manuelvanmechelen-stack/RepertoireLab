@@ -35,7 +35,7 @@ export function validateBackup(raw) {
     return {
       id: item.id, name: item.name, moves: item.moves, color: item.color, tags: item.tags,
       note: item.note, repertoireId: typeof item.repertoireId === 'string' && item.repertoireId.trim() ? item.repertoireId : undefined,
-      due: Number.isFinite(item.due) && item.due >= 0 ? item.due : 0,
+      due: item.due === undefined ? 0 : (validFsrsTimestamp(item.due) ? item.due : (() => { throw new Error('Ongeldige vervaldatum in variant: ' + item.name + '. Er is niets gewijzigd.'); })()),
       seen: Number.isFinite(item.seen) && item.seen >= 0 ? item.seen : 0,
       intervalDays: Number.isFinite(item.intervalDays) && item.intervalDays >= 0 ? item.intervalDays : undefined,
       fsrsCard: validFsrsCard(item.fsrsCard) ? item.fsrsCard : undefined,
@@ -60,7 +60,7 @@ export function validateBackup(raw) {
   const validCounterMap = value => isRecord(value) && Object.entries(value).every(([key, count]) => key.length > 0 && typeof count === 'number' && Number.isFinite(count) && count >= 0);
   const validMemoryMap = value => isRecord(value) && Object.entries(value).every(([key, entry]) =>
     key.length > 0 && isRecord(entry) && Number.isFinite(entry.seen) && entry.seen >= 0 &&
-    Number.isFinite(entry.misses) && entry.misses >= 0 && Number.isFinite(entry.due) && entry.due >= 0 &&
+    Number.isFinite(entry.misses) && entry.misses >= 0 && validFsrsTimestamp(entry.due) &&
     Number.isFinite(entry.intervalDays) && entry.intervalDays >= 0 &&
     (entry.lastResult === undefined || entry.lastResult === 'good' || entry.lastResult === 'miss') &&
     (entry.fsrsCard === undefined || validFsrsCard(entry.fsrsCard)));
