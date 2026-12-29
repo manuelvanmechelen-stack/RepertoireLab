@@ -19,7 +19,10 @@ export function validateBackup(raw) {
   const validFsrsTimestamp = value => Number.isSafeInteger(value) && value >= 0 && value <= 8_640_000_000_000_000;
   const validFsrsCard = value => isRecord(value) && validFsrsTimestamp(value.due) &&
     (value.last_review === null || validFsrsTimestamp(value.last_review)) && Number.isFinite(value.stability) && value.stability >= 0 &&
-    Number.isFinite(value.difficulty) && value.difficulty >= 0 && Number.isFinite(value.scheduled_days) && value.scheduled_days >= 0;
+    Number.isFinite(value.difficulty) && value.difficulty >= 0 && Number.isFinite(value.scheduled_days) && value.scheduled_days >= 0 &&
+    (value.last_review === null
+      ? value.stability === 0 && value.difficulty === 0 && value.scheduled_days === 0
+      : value.stability > 0 && value.difficulty >= 1 && value.difficulty <= 10);
   const lines = raw.lines.map((item, index) => {
     if (!isRecord(item) || typeof item.id !== 'string' || !item.id.trim() || typeof item.name !== 'string' || !item.name.trim() ||
       typeof item.moves !== 'string' || !['Wit', 'Zwart'].includes(item.color) ||
