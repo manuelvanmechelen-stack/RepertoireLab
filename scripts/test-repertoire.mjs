@@ -459,6 +459,11 @@ const customDeviation = analyzeGameAgainstRepertoire(
 equal(customDeviation.firstDeviation?.kind, 'deviation', 'custom-FEN-review herkent een afwijkende zet vanuit een bekende beginstelling');
 equal(customDeviation.firstDeviation?.side, 'Zwart', 'custom-FEN-review bepaalt de kleur aan zet uit de PGN-geschiedenis');
 check(customDeviation.summary.includes('12... Kf8'), 'custom-FEN-review gebruikt het oorspronkelijke zetnummer bij een afwijking');
+const customLaterDeviation = analyzeGameAgainstRepertoire(
+  '[SetUp "1"]\\n[FEN "' + customStartFen + '"]\\n\\n12... Kf7 13. Kf2 *',
+  [customLine],
+);
+check(customLaterDeviation.summary.includes('13. Kf2'), 'custom-FEN-review verhoogt het zetnummer na de eerste zwarte zet');
 
 
 
