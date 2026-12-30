@@ -92,9 +92,12 @@ export function analyzeGameAgainstRepertoire(pgn, lines) {
     break;
   }
 
+  const startFields = (startFen ?? '').split(' ');
+  const startFullmove = Math.max(1, Number.parseInt(startFields[5], 10) || 1);
+  const startPlyOffset = startFields[1] === 'b' ? 1 : 0;
   const moveLabel = movePly => {
     const move = history[movePly];
-    const fullmove = move?.moveNumber ?? Math.floor(movePly / 2) + 1;
+    const fullmove = startFullmove + Math.floor((startPlyOffset + movePly) / 2);
     return fullmove + (move?.color === 'b' ? '...' : '.');
   };
   const players = (headers.White ?? 'Wit') + ' – ' + (headers.Black ?? 'Zwart');
