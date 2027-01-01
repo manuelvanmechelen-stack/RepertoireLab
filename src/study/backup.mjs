@@ -60,10 +60,10 @@ export function validateBackup(raw) {
     if (!repertoire) throw new Error('Variant ' + line.name + ' verwijst naar een onbekend repertoire. Er is niets gewijzigd.');
     if (repertoire.color !== line.color) throw new Error('Variant ' + line.name + ' heeft een andere kleur dan het gekoppelde repertoire. Er is niets gewijzigd.');
   }
-  const validCounterMap = value => isRecord(value) && Object.entries(value).every(([key, count]) => key.length > 0 && typeof count === 'number' && Number.isFinite(count) && count >= 0);
+  const validCounterMap = value => isRecord(value) && Object.entries(value).every(([key, count]) => key.length > 0 && Number.isSafeInteger(count) && count >= 0);
   const validMemoryMap = value => isRecord(value) && Object.entries(value).every(([key, entry]) =>
-    key.length > 0 && isRecord(entry) && Number.isFinite(entry.seen) && entry.seen >= 0 &&
-    Number.isFinite(entry.misses) && entry.misses >= 0 && validFsrsTimestamp(entry.due) &&
+    key.length > 0 && isRecord(entry) && Number.isSafeInteger(entry.seen) && entry.seen >= 0 &&
+    Number.isSafeInteger(entry.misses) && entry.misses >= 0 && validFsrsTimestamp(entry.due) &&
     Number.isFinite(entry.intervalDays) && entry.intervalDays >= 0 &&
     (entry.lastResult === undefined || entry.lastResult === 'good' || entry.lastResult === 'miss') &&
     (entry.fsrsCard === undefined || validFsrsCard(entry.fsrsCard)));
