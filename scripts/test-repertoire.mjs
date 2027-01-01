@@ -387,6 +387,8 @@ equal(legacyOwnershipBackup.lines[0].repertoireId, undefined, 'lege legacy-reper
 const whitespaceOwnershipBackup = validateBackup({ ...backup, lines: [{ ...backup.lines[0], repertoireId: '   ' }] });
 equal(whitespaceOwnershipBackup.lines[0].repertoireId, undefined, 'witruimte-only legacy-repertoirekoppeling wordt als ontbrekend genormaliseerd');
 throws(() => validateBackup({ ...backup, missedMoves: { broken: -1 } }), 'negatieve foutenteller wordt afgewezen');
+throws(() => validateBackup({ ...backup, missedMoves: { broken: 1.5 } }), 'fractionele foutenteller wordt afgewezen');
+throws(() => validateBackup({ ...backup, moveMemory: { 'line-1:0': { seen: 1.5, misses: 0, due: now, intervalDays: 0 } } }), 'fractioneel aantal herhalingen wordt afgewezen');
 throws(() => validateBackup({ ...backup, moveMemory: { broken: { seen: -1, misses: 0, due: 0, intervalDays: 0 } } }), 'negatieve geheugenwaarde wordt afgewezen');
 throws(() => validateBackup({ ...backup, moveMemory: { 'deleted-line:0': { seen: 1, misses: 0, due: now, intervalDays: 0 } } }), 'FSRS-kaart voor verwijderde variant wordt afgewezen');
 throws(() => validateBackup({ ...backup, moveMemory: { 'line-1:99': { seen: 1, misses: 0, due: now, intervalDays: 0 } } }), 'FSRS-kaart buiten de zettenreeks wordt afgewezen');
